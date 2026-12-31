@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Steel Hawks time clock</title>
+<script>
+// Put your web app link between the quotes. It ends in /exec
+const WEB_APP = "PASTE_YOUR_EXEC_LINK_HERE";
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{--m:#7d1128;--k:#141113;--g:#e9e4e5;--t:#5d5356;--p:#f8e9ec;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--k);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,p{margin:0}h1{font-size:28px;line-height:1.1;font-weight:800}h2{font-size:23px;line-height:1.15;font-weight:800;margin-bottom:12px}h3{font-size:17px}
+button,select,input{font:inherit;min-height:46px;border-radius:8px;border:2px solid var(--k);background:#fff;color:var(--k);padding:8px 14px;max-width:100%}
+button{font-weight:600;cursor:pointer}button.go{background:var(--m);border-color:var(--m);color:#fff}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #d8345a;outline-offset:2px}
+header{background:var(--m);color:#fff;padding:18px 0}
+.in{max-width:1140px;margin:auto;padding:0 16px}main.in{padding-block:24px 48px}
+.narrow{max-width:440px}.stack{display:grid;gap:10px}.stack input,.stack select,.stack button{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.small{font-size:14px;color:var(--t)}.err{color:var(--m);font-weight:600}.err:empty{display:none}
+.li{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--g)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px}
+.res{border-radius:18px;padding:40px 20px;text-align:center;display:grid;gap:8px;background:var(--p)}.res.in_{background:var(--m);color:#fff}.res.out{background:var(--k);color:#fff}.res b{font-size:34px;line-height:1.1}
+#cd{font-size:32px;text-align:center;letter-spacing:.3em;font-weight:800}
+.big{font-size:80px;line-height:1;font-weight:800;color:var(--m)}
+.track{position:relative;height:16px;background:var(--g);border-radius:4px;margin:6px 0;width:100%}.track i{display:block;height:100%;border-radius:4px;background:var(--k)}.track.lo i{background:var(--m)}.track.mid i{background:#c4617b}
+.track u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--k);box-shadow:0 0 0 1px #fff}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.days span{border-radius:6px;background:var(--k);color:#fff;text-align:center;font-size:13px;padding:8px 0}.days .no{background:#fff;color:var(--m);box-shadow:inset 0 0 0 2px var(--m)}.days .fx{background:var(--p);color:var(--k)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0 24px}.stats b{display:block;font-size:40px;line-height:1;color:var(--m)}
+.sub{margin-bottom:24px}.sub [aria-pressed=true]{background:var(--k);color:#fff}
+section+section h2,.gap{margin-top:0}.gap{margin-top:28px}
+.wide{width:100%;font-size:14px}
+body.screen{background:var(--k);color:#fff}
+.mon{min-height:100vh;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:3vh 4vw}
+.mon p{font-size:clamp(18px,2.6vw,34px)}.code{font-size:clamp(96px,26vw,380px);font-weight:800;line-height:1;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.bar{height:14px;background:#443b3e;border-radius:7px;overflow:hidden;margin:2vh auto;width:min(900px,100%)}.bar i{display:block;height:100%;background:#e8587a}
+#feed{margin-top:3vh;border-top:1px solid #443b3e;padding-top:2vh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app"></div>
+<script>
+{
+const B={tap:new URLSearchParams(location.search).get('t')||'',teams:['Electrical','Mechanical','CAD','MPR','Scouting','Community Outreach','CNC']},app=document.getElementById('app'),$=i=>document.getElementById(i);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const run=async(f,...a)=>{
+ if(!/^https?:.*\/exec$/.test(WEB_APP.trim()))throw new Error('This page is not connected yet. A coach needs to add the web app link.');
+ let r;try{r=await(await fetch(WEB_APP.trim(),{method:'POST',credentials:'omit',body:JSON.stringify({f,a})})).json()}catch(e){throw new Error('Could not reach the time clock. Check your connection and try again.')}
+ if(r.e)throw new Error(r.e);return r.v};
+const mem={},save=(k,v)=>{mem[k]=v;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}},load=k=>{try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}};
+const signin=e=>/SIGNIN/.test(e&&e.message||e),why=e=>String(e&&e.message||e).replace(/^(Error|Exception):\s*/,'');
+const head=(t,s)=>`<header><div class="in"><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></header>`;
+const wait=t=>app.innerHTML=head('Steel Hawks time clock')+`<main class="in narrow"><p role="status">${t||'Loading...'}</p></main>`;
+const act={};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;b.disabled=true;try{await act[b.dataset.a](b.dataset.v,b)}catch(x){fail(x)}finally{b.disabled=false}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.go){const b=document.querySelector(`[data-a="${e.target.dataset.go}"]`);if(b)b.click()}});
+const say=t=>{const x=$('err');if(x){x.textContent=t;x.scrollIntoView({block:'nearest'})}else app.insertAdjacentHTML('afterbegin',`<p class="in err" id="err" role="alert">${esc(t)}</p>`)};
+let fail=x=>say(why(x));
+const track=(p,cls,hi,lo)=>`<div class="track ${cls}"><i style="width:${p==null?0:p}%"></i><u style="left:${lo}%"></u><u style="left:${hi}%"></u></div>`;
+const cls=s=>s.compete?'':s.team?'mid':'lo',tier=s=>s.p==null?'No meetings counted yet':s.compete?'Can compete':s.team?'On the team, cannot compete':'Below the team minimum';
+const late=(r,n)=>r.map(x=>`<div class="li"><div><h3>${n?esc(x.name)+', ':''}${x.kind==='late'?`in ${x.n} min late`:`left ${x.n} min early`}</h3><p class="small">${esc(x.when)}. ${esc(x.why||'No reason given')}</p></div></div>`).join('')||'<p>Nothing recorded.</p>';
+
+/* ---- Student phone ---- */
+let T,tap=B.tap;const staffLink='';
+function joinView(){app.innerHTML=head('Steel Hawks time clock')+`<main class="in narrow"><h2>Set up this phone</h2><p style="margin-bottom:14px">You do this once. If your phone forgets you, use the same name and PIN.</p><div class="stack">
+<label for="nm">First and last name</label><input id="nm" autocomplete="name" maxlength="40"><label for="tm">Subteam</label><select id="tm"><option value="">Choose one</option>${B.teams.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+<label for="pn">Make up a 4-digit PIN</label><input id="pn" inputmode="numeric" maxlength="4" autocomplete="off" data-go="join"><p class="err" id="err" role="alert"></p><button class="go" data-a="join">Save</button></div>${staffLink}</main>`}
+act.join=async()=>{const r=await run('join',$('nm').value,$('tm').value,$('pn').value);if(r.err)return say(r.err);save('shkey',r.key);await phone()};
+async function phone(){const k=load('shkey');if(!k)return joinView();wait();
+ try{if(tap){const r=await run('begin',k,tap);if(r.err)return message('Not recorded',r.err);T=r;return codeView()}await home()}
+ catch(e){if(signin(e)){save('shkey',null);return joinView()}app.innerHTML=head('Steel Hawks time clock')+`<main class="in narrow"><p class="err">${esc(why(e))}</p><button data-a="again">Try again</button></main>`}}
+act.again=phone;
+function whyBox(){return T.late||T.early?`<label for="why">${T.late?`You are ${T.late} minutes late.`:`You are leaving ${T.early} minutes early.`} Why?</label><input id="why" maxlength="120" autocomplete="off">`:''}
+function codeView(){app.innerHTML=head(`Clock ${T.dir}`,esc(T.name))+`<main class="in narrow"><div class="stack">${T.left?`<p class="err">You need ${esc(T.left)} more for credit today.</p>`:''}<div class="stack" id="wb">${whyBox()}</div><label for="cd">Code on the big screen</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" data-go="punch"><p class="err" id="err" role="alert"></p><button class="go" data-a="punch">Clock ${T.dir}</button></div></main>`;($('why')||$('cd')).focus()}
+act.punch=async()=>{const r=await run('punch',load('shkey'),T.ticket,$('cd').value,$('why')?$('why').value:'');
+ if(r.dead)return message('Not recorded',r.err);
+ if(r.err){if(r.ask&&!$('why')){T.late=r.late;T.early=r.early;$('wb').innerHTML=whyBox()}say(r.err);if(!r.ask)$('cd').value='';return}
+ tap='';history.replaceState(null,'',location.pathname);app.innerHTML=head('Steel Hawks time clock')+`<main class="in narrow stack"><div class="res ${r.dir==='in'?'in_':'out'}" role="status"><b>Clocked ${r.dir}</b><span>${esc(r.name)}, ${esc(r.time)}</span>${r.note?`<span>${esc(r.note)}</span>`:''}${r.saved?'<span>Your reason was recorded.</span>':''}${r.missed?`<span>You did not clock out on ${esc(r.missed)}. That day counts as absent until a coach reviews it with you.</span>`:''}</div><button data-a="home">See my attendance</button></main>`};
+function message(h,t){tap='';history.replaceState(null,'',location.pathname);app.innerHTML=head('Steel Hawks time clock')+`<main class="in narrow stack"><div class="res" role="status"><b>${esc(h)}</b><span>${esc(t)}</span></div><button data-a="home">See my attendance</button></main>`}
+act.home=()=>home();
+async function home(){let r;try{r=await run('me',load('shkey'))}catch(e){if(signin(e)){save('shkey',null);return joinView()}throw e}
+ const s=r.stats,rule=(n,ok,m,need)=>`<div class="li"><h3>${n}</h3><span>${s.p==null?'':ok?(m?`Can miss ${m} more`:'Cannot miss the next one'):`Attend the next ${need}`}</span></div>`;
+ app.innerHTML=head(esc(r.name),r.open?`Clocked in at ${esc(r.open)}`:'Not clocked in')+`<main class="in"><p style="margin-bottom:20px">${esc(r.today.replace(/\.$/,""))}. To clock in or out, tap your phone on the station.</p><div class="cols"><section><h2>${tier(s)}</h2>${s.p==null?'':`<div class="big">${s.p}%</div>${track(s.p,cls(s),s.hi,s.lo)}<p>${s.a} of ${s.m} meetings.</p>`}${rule(`Compete, ${s.hi}%`,s.compete,s.missHi,s.needHi)}${rule(`Team spot, ${s.lo}%`,s.team,s.missLo,s.needLo)}<p class="small">${s.hrs} hours logged.</p></section>
+<section><h2>Your meetings</h2><div class="days">${s.days.map(x=>`<span class="${x.s==='Here'?'':x.s==='Review'?'fx':'no'}">${+x.d.slice(5,7)}/${+x.d.slice(8)}<br>${x.s==='Review'?'Coach':x.s}</span>`).join('')}</div><p class="small" style="margin-top:8px">${s.days.length?'"Coach" means no clock-out: absent until a coach reviews it with you. "Short" means not enough hours for credit.':'Meetings show here once they are counted.'}</p><h2 class="gap">Late and early record</h2>${late(r.late)}</section>
+<section><h2>NFC not working?</h2>${r.asked?'<p>Your request is waiting for a mentor.</p>':`<div class="stack"><label for="aw">What happened?</label><input id="aw" maxlength="120"><p class="err" id="err" role="alert"></p><button data-a="ask">Ask a mentor to clock me ${r.open?'out':'in'}</button></div>`}<p class="gap"><button data-a="leave">This is not ${esc(r.name)}</button></p></section></div>${staffLink}</main>`}
+act.ask=async()=>{const r=await run('ask',load('shkey'),$('aw').value);if(r.err)return say(r.err);message('Request sent','A mentor will approve it. Your time counts from now.')};
+act.leave=()=>{save('shkey',null);joinView()};
+
+phone();
+}
+</script></body></html>
